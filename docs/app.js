@@ -54,13 +54,17 @@ const natR = () => D.rankings.find(r => r.type === 'milliy');
 const upcoming = () => D.events.filter(e => days(e.date) >= 0 && e.status !== 'Yuborildi').sort((a, b) => pd(a.date) - pd(b.date));
 const natYears = () => [...new Set([...D.national_groups, ...D.national_criteria].map(x => x.year))].sort((a, b) => b - a);
 const natYear = () => { const ys = natYears(); return ys.includes(UI.natY) ? UI.natY : ys[0]; };
+const isRank = t => rnum(t) != null && !/yulduz|star/i.test(String(t));
 function trend(id) {
-  const r = resOf(id); const last = r[r.length - 1], prev = r[r.length - 2];
-  const a = rnum(prev?.rank_text), b = rnum(last?.rank_text);
+  // har bir yil uchun eng yaxshi natija (bir yilda bir nechta fan bo'lsa)
+  const byY = {}; for (const x of resOf(id)) { const n = rnum(x.rank_text); const c = byY[x.year]; if (!c || (isRank(x.rank_text) && (!isRank(c.rank_text) || n < rnum(c.rank_text)))) byY[x.year] = x; }
+  const r = Object.values(byY).sort((a, b) => a.year - b.year);
+  const last = r[r.length - 1], prev = r[r.length - 2];
+  const a = isRank(prev?.rank_text) ? rnum(prev.rank_text) : null, b = isRank(last?.rank_text) ? rnum(last.rank_text) : null;
   let ch = null; if (a && b) ch = a - b; // musbat = yaxshilandi
-  const nums = r.map(x => rnum(x.rank_text)).filter(Boolean);
+  const nums = r.filter(x => isRank(x.rank_text)).map(x => rnum(x.rank_text));
   const best = nums.length ? Math.min(...nums) : null;
-  return { last, prev, ch, best, isBest: b != null && b === best && r.length > 1 };
+  return { last, prev, ch, best, isBest: b != null && b === best && nums.length > 1 };
 }
 
 // ---------- Navigatsiya ----------
@@ -101,7 +105,7 @@ V[''] = () => {
   const I = intl(), nr = natR(), y = natYear();
   const G = D.national_groups.filter(g => g.year === y), K = D.national_criteria.filter(k => k.year === y);
   const tot = G.reduce((a, g) => a + g.score, 0), mx = G.reduce((a, g) => a + g.max, 0);
-  const bestI = I.map(r => ({ r, t: trend(r.id) })).filter(x => x.t.last).sort((a, b) => (rnum(a.t.last.rank_text) ?? 1e9) - (rnum(b.t.last.rank_text) ?? 1e9));
+  const bestI = I.map(r => ({ r, t: trend(r.id) })).filter(x => x.t.last && isRank(x.t.last.rank_text)).sort((a, b) => rnum(a.t.last.rank_text) - rnum(b.t.last.rank_text));
   const td = todayD();
   return `<div class="head"><div><h1>Hozirgi holat</h1><p>${td.getDate()}-${OY[td.getMonth()]} ${td.getFullYear()} · ${n30 ? `30 kun ichida ${n30} ta deadline` : 'Yaqin 30 kunda deadline yo\'q'}</p></div><div class="acts"><button class="btn gh" data-new="event">+ Deadline</button><button class="btn" data-new="cert">+ Sertifikat</button></div></div>
   ${first ? `<div class="alert"><div class="ic">${days(first.date)}</div><div class="tx"><div class="lb">ENG YAQIN DEADLINE · ${days(first.date)} kun qoldi</div><b>${esc(first.title)}</b><p>${esc(rk(first.ranking_id)?.name || '')} · ${fd(first.date)} · holat: ${esc(first.status)}</p></div><a class="btn" href="#/kalendar">Kalendar</a></div>` : ''}
