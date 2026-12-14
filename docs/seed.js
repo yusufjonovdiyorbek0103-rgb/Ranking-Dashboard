@@ -1,8 +1,7 @@
-// Boshlang'ich ma'lumotlar. Baza bo'sh bo'lsa, birinchi ishga tushishda yoziladi.
+// Boshlang'ich ma'lumotlar (lokal rejim va Supabase seed uchun).
 // Xalqaro reytinglardagi o'rinlar, deadlinelar va sertifikatlar NAMUNAVIY: o'zingiznikiga almashtiring.
 // Milliy reyting raqamlari rating.nqaae.uz/intro/org/3?docYear=2026 sahifasidan olingan.
-const { db } = require('./db');
-
+window.RP_SEED = () => {
 const R = [
   { name: 'QS World University Rankings', short: 'QS', org: 'Quacquarelli Symonds', type: 'xalqaro', color: '#111111', period: 'Har yili, natija iyunda', owner: 'D. Yusufjonov', url: 'https://www.topuniversities.com',
     results: [[2023, '1201-1400'], [2024, '1001-1200'], [2025, '951-1000'], [2026, '901-950']],
@@ -55,24 +54,19 @@ const NC = [
   ['Bitiruvchilar sifati', 'Bitiruvchi sifat indeksi', 25.77, 30, 6],
 ];
 
-function seedIfEmpty() {
-  if (db.prepare('SELECT COUNT(*) n FROM rankings').get().n > 0) return;
-  const ids = {};
-  db.transaction(() => {
-    for (const r of R) {
-      const id = db.prepare(`INSERT INTO rankings (name, short, org, type, color, period, status, owner, url) VALUES (?,?,?,?,?,?,?,?,?)`)
-        .run(r.name, r.short, r.org, r.type, r.color, r.period, r.status || 'Qatnashamiz', r.owner, r.url).lastInsertRowid;
-      ids[r.short] = id;
-      for (const [y, t, s, n] of r.results) db.prepare('INSERT INTO results (ranking_id, year, rank_text, score, note) VALUES (?,?,?,?,?)').run(id, y, t, s ?? null, n ?? null);
-      r.m.forEach((m, i) => db.prepare('INSERT INTO indicators (ranking_id, name, weight, explain, source, tip, sort) VALUES (?,?,?,?,?,?,?)').run(id, ...m, i));
-    }
-    for (const [s, d, t, k, st] of E) db.prepare('INSERT INTO events (ranking_id, date, title, kind, status) VALUES (?,?,?,?,?)').run(ids[s], d, t, k, st);
-    for (const [s, y, t] of C) db.prepare('INSERT INTO certificates (ranking_id, year, title) VALUES (?,?,?)').run(ids[s], y, t);
-    NG.forEach(([n, s, m, p], i) => db.prepare('INSERT INTO national_groups (year, name, score, max, place, total, sort) VALUES (2026,?,?,?,?,38,?)').run(n, s, m, p, i));
-    NC.forEach(([g, n, s, m, p], i) => db.prepare('INSERT INTO national_criteria (year, group_name, name, score, max, place, total, sort) VALUES (2026,?,?,?,?,?,38,?)').run(g, n, s, m, p, i));
-  })();
-  console.log('Boshlang\'ich ma\'lumotlar yozildi.');
-}
 
-module.exports = { seedIfEmpty };
-if (require.main === module) seedIfEmpty();
+  const T = { rankings: [], results: [], indicators: [], events: [], certificates: [], national_groups: [], national_criteria: [] };
+  const seq = {}; const add = (t, row) => { seq[t] = (seq[t] || 0) + 1; const x = { id: seq[t], ...row }; T[t].push(x); return x; };
+  const ids = {};
+  for (const r of R) {
+    const x = add('rankings', { name: r.name, short: r.short, org: r.org, type: r.type, color: r.color, period: r.period, status: r.status || 'Qatnashamiz', owner: r.owner, url: r.url, notes: null });
+    ids[r.short] = x.id;
+    for (const [y, t, s, n] of r.results) add('results', { ranking_id: x.id, year: y, rank_text: t, score: s ?? null, note: n ?? null });
+    r.m.forEach((m, i) => add('indicators', { ranking_id: x.id, name: m[0], weight: m[1], explain: m[2], source: m[3], tip: m[4], sort: i }));
+  }
+  for (const [s, d, t, k, st] of E) add('events', { ranking_id: ids[s], date: d, title: t, kind: k, status: st, note: null });
+  for (const [s, y, t] of C) add('certificates', { ranking_id: ids[s], year: y, title: t, filename: null, stored: null, size: null, mime: null });
+  NG.forEach(([n, s, m, p], i) => add('national_groups', { year: 2026, name: n, score: s, max: m, place: p, total: 38, sort: i }));
+  NC.forEach(([g, n, s, m, p], i) => add('national_criteria', { year: 2026, group_name: g, name: n, score: s, max: m, place: p, total: 38, sort: i }));
+  return { tables: T, seq };
+};

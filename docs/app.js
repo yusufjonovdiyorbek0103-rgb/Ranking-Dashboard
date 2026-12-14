@@ -30,14 +30,17 @@ const saveUI = () => { try { localStorage.setItem('rp-ui', JSON.stringify(UI)); 
 
 // ---------- API ----------
 async function api(method, url, body) {
-  const opt = { method, headers: {} };
-  if (body instanceof FormData) opt.body = body;
-  else if (body) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
-  const r = await fetch(url, opt);
-  if (r.status === 401) { showLogin(); throw new Error('Kirish kerak'); }
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Xatolik');
-  return j;
+  const m = url.match(/^\/api\/(\w+)(?:\/(\d+))?(\/file)?$/); if (!m) throw new Error('Noma\'lum so\'rov');
+  const [, t, id, file] = m;
+  if (t === 'all') return Store.all();
+  if (file) return Store.uploadFile(id, body.get('file'));
+  if (method === 'DELETE') return Store.remove(t, id);
+  if (body instanceof FormData) {
+    const v = {}, f = body.get('file'); for (const [k, x] of body.entries()) if (k !== 'file') v[k] = x;
+    if (v.year) v.year = +v.year;
+    const row = await Store.insert(t, v); if (f) await Store.uploadFile(row.id, f); return row;
+  }
+  return method === 'PUT' ? Store.update(t, id, body) : Store.insert(t, body);
 }
 async function load() { D = await api('GET', '/api/all'); }
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 2600); };
@@ -85,9 +88,9 @@ function ring(score, max, size = 140) {
 }
 function certCard(c) {
   const r = rk(c.ranking_id); const ext = (c.filename || '').split('.').pop().toUpperCase();
-  return `<div class="card cert"><a class="pv" ${c.stored ? `href="/api/certificates/${c.id}/file?view=1" target="_blank" rel="noopener"` : ''}>${c.stored ? `<span class="ext">${esc(ext)}</span>` : ''}<div>${esc(r?.org || '')}<b>${esc((c.title.split(':')[1] || c.title).trim())}</b>${esc(r?.short || '')} ${c.year || ''}</div></a>
+  return `<div class="card cert"><a class="pv" ${c.stored ? `href="#" data-open="${c.id}"` : ''}>${c.stored ? `<span class="ext">${esc(ext)}</span>` : ''}<div>${esc(r?.org || '')}<b>${esc((c.title.split(':')[1] || c.title).trim())}</b>${esc(r?.short || '')} ${c.year || ''}</div></a>
   <div><b style="font-weight:500">${esc(c.title)}</b><br><small class="mute sm">${c.stored ? esc(c.filename) + ' · ' + (c.size / 1048576).toFixed(1).replace('.', ',') + ' MB' : 'Fayl hali yuklanmagan'}</small></div>
-  <div class="mt"><span>${ic('edit', 'Tahrirlash', `data-cert="${c.id}"`)}${ic('del', 'O\'chirish', `data-certdel="${c.id}"`)}</span>${c.stored ? `<a class="btn sm" href="/api/certificates/${c.id}/file">Yuklab olish</a>` : `<button class="btn gh sm" data-certfile="${c.id}">Fayl yuklash</button>`}</div></div>`;
+  <div class="mt"><span>${ic('edit', 'Tahrirlash', `data-cert="${c.id}"`)}${ic('del', 'O\'chirish', `data-certdel="${c.id}"`)}</span>${c.stored ? `<button class="btn sm" data-down="${c.id}">Yuklab olish</button>` : `<button class="btn gh sm" data-certfile="${c.id}">Fayl yuklash</button>`}</div></div>`;
 }
 
 // ---------- Sahifalar ----------
@@ -194,7 +197,7 @@ V.kalendar = () => {
   }
   const F = UI.evF;
   const L = D.events.filter(e => F === 'Hammasi' ? true : F === 'Kelgusi' ? days(e.date) >= 0 : F === 'O\'tgan' ? days(e.date) < 0 : e.kind === F).sort((a, b) => F === 'O\'tgan' ? pd(b.date) - pd(a.date) : pd(a.date) - pd(b.date));
-  return `<div class="head"><div><h1>Kalendar va deadlinelar</h1><p>Telegram eslatmalari 30, 14, 7, 3 va 1 kun oldin yuboriladi (sozlangan bo'lsa).</p></div><button class="btn" data-new="event">+ Deadline qo'shish</button></div>
+  return `<div class="head"><div><h1>Kalendar va deadlinelar</h1><p>Rangi muddatga qarab: qizil 7 kundan kam, sariq 30 kundan kam.</p></div><button class="btn" data-new="event">+ Deadline qo'shish</button></div>
   <div class="grid g2"><div class="card"><div class="ct"><button class="btn gh sm" data-cm="-1" aria-label="Oldingi oy">‹</button><h2>${OY[m][0].toUpperCase() + OY[m].slice(1)} ${y}</h2><button class="btn gh sm" data-cm="1" aria-label="Keyingi oy">›</button></div>
   <div class="cal">${['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'].map(x => `<div class="dh">${x}</div>`).join('')}${cells}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><span class="pill r">7 kundan kam</span><span class="pill y">30 kundan kam</span><span class="pill n">keyinroq</span><span class="pill gr">yuborildi</span></div></div>
@@ -310,6 +313,7 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button,a,em'); if (!t) return; const d = t.dataset;
   if (t.closest('#qres')) { $('#qres').hidden = true; $('#q').value = ''; if (d.tab) UI.rTab = d.tab; return; }
   if (d.gotab) UI.rTab = d.gotab;
+  if (d.open || d.down) { e.preventDefault(); const c = find('certificates', d.open || d.down); try { const u = await Store.fileUrl(c, !!d.down); const a = document.createElement('a'); a.href = u; if (d.down) a.download = c.filename || 'sertifikat'; else { a.target = '_blank'; a.rel = 'noopener'; } document.body.append(a); a.click(); a.remove(); } catch (err) { toast(err.message); } return; }
   if (d.new) { const rid = d.rid ? +d.rid : undefined; F[d.new](rid ? { ranking_id: rid } : {}); return; }
   if (d.rank) return F.ranking(find('rankings', d.rank));
   if (d.rankdel) return F.ranking(find('rankings', d.rankdel));
@@ -347,20 +351,24 @@ $('#menu').addEventListener('click', () => $('#side').classList.toggle('on'));
 $('#q').addEventListener('input', e => search(e.target.value));
 document.addEventListener('click', e => { if (!e.target.closest('.search') && !e.target.closest('#qres')) $('#qres').hidden = true; });
 addEventListener('hashchange', () => { const { a } = route(); if (a !== 'r') UI.rTab = UI.rTab; render(); window.scrollTo(0, 0); });
-$('#logout').addEventListener('click', async () => { await api('POST', '/api/logout'); location.reload(); });
+$('#logout').addEventListener('click', async () => { await Store.signOut(); location.reload(); });
 
 new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while (p = p.previousElementSibling) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; } }).observe(document.body, { childList: true, subtree: true });
 
-function showLogin() {
+function showLogin(msg) {
   $('#side').hidden = true; document.querySelector('.top').hidden = true;
-  $('#view').innerHTML = `<div class="card login"><h1>Reyting markazi</h1><p class="mute">Bo'lim platformasiga kirish</p><form class="form" id="lf"><label>Parol<input id="lp" type="password" required autocomplete="current-password"></label><div class="bt"><button class="btn" type="submit">Kirish</button></div></form></div>`;
-  $('#lf').onsubmit = async e => { e.preventDefault(); const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#lp').value }) }); if (r.ok) location.reload(); else toast('Parol noto\'g\'ri'); };
+  $('#view').innerHTML = `<div class="card login"><h1>Reyting markazi</h1><p class="mute">Bo'lim platformasiga kirish</p>${msg ? `<p class="tip">${esc(msg)}</p>` : ''}<form class="form" id="lf"><label>Email<input id="le" type="email" required autocomplete="email"></label><label>Parol<input id="lp" type="password" required minlength="6" autocomplete="current-password"></label><div class="bt"><button class="btn gh" type="button" id="lsu">Ro'yxatdan o'tish</button><button class="btn" type="submit">Kirish</button></div></form><p class="note">Kirish faqat ruxsat berilgan emaillar uchun. Birinchi marta bo'lsa "Ro'yxatdan o'tish" ni bosing.</p></div>`;
+  $('#lf').onsubmit = async e => { e.preventDefault(); try { await Store.signIn($('#le').value.trim(), $('#lp').value); location.reload(); } catch (err) { toast(err.message === 'Invalid login credentials' ? 'Email yoki parol noto\'g\'ri' : err.message); } };
+  $('#lsu').onclick = async () => { if (!$('#lf').reportValidity()) return; try { const confirm = await Store.signUp($('#le').value.trim(), $('#lp').value); if (confirm) showLogin('Emailingizga tasdiqlash xati yuborildi. Tasdiqlab, keyin kiring.'); else location.reload(); } catch (err) { toast(err.message); } };
 }
 
 (async () => {
-  const me = await fetch('/api/me').then(r => r.json()).catch(() => ({ auth: true }));
-  if (!me.auth) return showLogin();
-  $('#logout').hidden = !me.passwordEnabled;
-  try { await load(); render(); } catch (e) { if (e.message !== 'Kirish kerak') $('#view').innerHTML = `<p class="empty">Ma'lumot yuklanmadi: ${esc(e.message)}</p>`; }
+  const s = await Store.session().catch(() => null);
+  if (!s) return showLogin();
+  if (!s.member) { showLogin(`${s.email} hali ruxsat ro'yxatida yo'q. Administratorga murojaat qiling.`); $('#lf').insertAdjacentHTML('beforeend', '<button class="btn gh" type="button" id="lo2">Boshqa akkaunt bilan kirish</button>'); $('#lo2').onclick = async () => { await Store.signOut(); location.reload(); }; return; }
+  $('#logout').hidden = Store.mode !== 'supabase';
+  if (Store.mode === 'local') document.querySelector('.org small').textContent = 'Lokal rejim: shu brauzerda';
+  else if (s.email) document.querySelector('.org small').textContent = s.email;
+  try { await load(); render(); } catch (e) { $('#view').innerHTML = `<div class="card empty">Ma'lumot yuklanmadi: ${esc(e.message)}<br><br>Agar email ruxsat ro'yxatida bo'lmasa, ma'lumotlar ko'rinmaydi.</div>`; }
 })();
 }
