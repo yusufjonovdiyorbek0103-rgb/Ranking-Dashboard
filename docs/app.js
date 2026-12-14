@@ -366,9 +366,9 @@ function showLogin(msg) {
   const s = await Store.session().catch(() => null);
   if (!s) return showLogin();
   if (!s.member) { showLogin(`${s.email} hali ruxsat ro'yxatida yo'q. Administratorga murojaat qiling.`); $('#lf').insertAdjacentHTML('beforeend', '<button class="btn gh" type="button" id="lo2">Boshqa akkaunt bilan kirish</button>'); $('#lo2').onclick = async () => { await Store.signOut(); location.reload(); }; return; }
-  $('#logout').hidden = Store.mode !== 'supabase';
+  $('#logout').hidden = true;
   if (Store.mode === 'local') document.querySelector('.org small').textContent = 'Lokal rejim: shu brauzerda';
-  else if (s.email) document.querySelector('.org small').textContent = s.email;
+  
   try { await load(); render(); } catch (e) { $('#view').innerHTML = `<div class="card empty">Ma'lumot yuklanmadi: ${esc(e.message)}<br><br>Agar email ruxsat ro'yxatida bo'lmasa, ma'lumotlar ko'rinmaydi.</div>`; }
 })();
 }

@@ -15,18 +15,9 @@ Reytinglar bo'limi uchun ichki platforma: xalqaro va milliy reytinglar, soddalas
 ## Qanday ishlaydi
 
 - Sayt GitHub Pages'da turadi (`docs/` papka), server kerak emas.
-- Ma'lumotlar va sertifikat fayllari **Supabase**'da (`docs/config.js` dagi loyiha). Kirish email va parol bilan.
-- Ma'lumotlarni faqat `allowed_emails` jadvalidagi emaillar ko'radi va o'zgartiradi (RLS qoidalari, `supabase/schema.sql`).
-- `docs/config.js` dagi kalit ochiq "anon" kalit: u ochiq bo'lishi mumkin, himoyani RLS qiladi.
-- `config.js` bo'sh bo'lsa, platforma **lokal rejimda** ishlaydi: ma'lumot faqat shu brauzerda saqlanadi (sinab ko'rish uchun).
-
-## Foydalanuvchi qo'shish
-
-1. Supabase → SQL Editor'da:
-   ```sql
-   insert into public.allowed_emails (email) values ('rahbar@example.com');
-   ```
-2. U kishi saytda **Ro'yxatdan o'tish** ni bosadi, emailini tasdiqlaydi va kiradi.
+- Ma'lumotlar va sertifikat fayllari **Supabase**'da ("Ranking Dashboard" loyihasi, `docs/config.js`).
+- Kirish yo'q: havolani bilgan har kim ko'radi va tahrirlaydi. Havolani faqat bo'lim va rahbarlar bilan ulashing.
+- `config.js` bo'sh bo'lsa, platforma **lokal rejimda** ishlaydi: ma'lumot faqat shu brauzerda saqlanadi.
 
 ## Fayllar
 

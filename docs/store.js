@@ -23,7 +23,7 @@ window.Store = (() => {
     const chk = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
     return {
       mode: 'supabase',
-      async session() { const { data } = await sb.auth.getSession(); if (!data.session) return null; const m = await sb.rpc('is_member'); return { email: data.session.user.email, member: m.data === true }; },
+      async session() { return { email: null, member: true }; }, // havola bilan hamma kiradi
       async signIn(email, password) { chk(await sb.auth.signInWithPassword({ email, password })); },
       async signUp(email, password) { const d = chk(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })); return !d.session; },
       async signOut() { await sb.auth.signOut(); },
