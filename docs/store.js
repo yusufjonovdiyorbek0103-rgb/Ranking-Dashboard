@@ -6,7 +6,7 @@ window.Store = (() => {
   const COLS = {
     rankings: ['name', 'short', 'org', 'type', 'color', 'period', 'status', 'owner', 'url', 'notes'],
     results: ['ranking_id', 'year', 'rank_text', 'score', 'note'],
-    indicators: ['ranking_id', 'name', 'weight', 'explain', 'source', 'tip', 'sort'],
+    indicators: ['ranking_id', 'name', 'weight', 'explain', 'source', 'tip', 'sort', 'our_score', 'our_max'],
     events: ['ranking_id', 'title', 'date', 'kind', 'status', 'note'],
     certificates: ['ranking_id', 'year', 'title', 'filename', 'stored', 'size', 'mime'],
     national_groups: ['year', 'name', 'score', 'max', 'place', 'total', 'sort'],
