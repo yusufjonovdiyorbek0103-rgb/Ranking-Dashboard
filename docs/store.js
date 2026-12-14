@@ -4,7 +4,7 @@ window.Store = (() => {
   const CFG = window.RP_CONFIG || {};
   const TABLES = ['rankings', 'results', 'indicators', 'events', 'certificates', 'national_groups', 'national_criteria'];
   const COLS = {
-    rankings: ['name', 'short', 'org', 'type', 'color', 'period', 'status', 'owner', 'url', 'notes'],
+    rankings: ['name', 'short', 'org', 'type', 'color', 'period', 'status', 'owner', 'url', 'notes', 'logo'],
     results: ['ranking_id', 'year', 'rank_text', 'score', 'note'],
     indicators: ['ranking_id', 'name', 'weight', 'explain', 'source', 'tip', 'sort', 'our_score', 'our_max'],
     events: ['ranking_id', 'title', 'date', 'kind', 'status', 'note'],

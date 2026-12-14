@@ -116,7 +116,7 @@ V[''] = () => {
   </div>
 
   <div class="sect"><h2>Xalqaro reytinglar</h2><span class="tag pill gr">${I.length} ta</span><hr><a class="more btn gh sm" href="#/xalqaro">Hammasi</a></div>
-  <div class="grid g3">${I.map(r => { const t = trend(r.id), nx = upcoming().find(e => e.ranking_id === r.id); return `<a class="card rc" href="#/r/${r.id}"><div class="tp"><div class="lg" style="background:${esc(r.color || '#111')}">${esc(r.short || '')}</div><div><b style="font-weight:600">${esc(r.name)}</b><small>${esc(r.status || '')}</small></div></div>
+  <div class="grid g3">${I.map(r => { const t = trend(r.id), nx = upcoming().find(e => e.ranking_id === r.id); return `<a class="card rc" href="#/r/${r.id}"><div class="tp">${logo(r)}<div><b style="font-weight:600">${esc(r.name)}</b><small>${esc(r.status || '')}</small></div></div>
     <div><div class="big">${esc(t.last?.rank_text || '—')}</div><small class="${t.ch > 0 ? 'up' : t.ch < 0 ? 'dn' : 'mute'} sm">${t.last ? `${t.last.year} · ` : ''}${t.ch > 0 ? '▲ yaxshilandi' : t.ch < 0 ? '▼ pasaydi' : t.prev ? 'o\'zgarmadi' : ''}${t.prev ? ` (${t.prev.year}: ${esc(t.prev.rank_text)})` : ''}</small></div>
     <div class="ft"><span>Keyingi deadline</span>${nx ? `<span class="pill ${dcls(days(nx.date))}">${days(nx.date)} kun · ${fd(nx.date)}</span>` : '<span>—</span>'}</div></a>`; }).join('')}</div>
 
@@ -134,7 +134,7 @@ V[''] = () => {
 V.xalqaro = () => {
   const L = intl();
   return `<div class="head"><div><h1>Xalqaro reytinglar</h1><p>Kartani bosing: natijalar tarixi, metodologiya, deadlinelar va sertifikatlar.</p></div><button class="btn" data-new="ranking">+ Reyting qo'shish</button></div>
-  <div class="grid g3">${L.map(r => { const t = trend(r.id); return `<a class="card rc" href="#/r/${r.id}"><div class="tp"><div class="lg" style="background:${esc(r.color || '#111')}">${esc(r.short || '')}</div><div><b style="font-weight:600">${esc(r.name)}</b><small>${esc(r.org || '')}</small></div></div>
+  <div class="grid g3">${L.map(r => { const t = trend(r.id); return `<a class="card rc" href="#/r/${r.id}"><div class="tp">${logo(r)}<div><b style="font-weight:600">${esc(r.name)}</b><small>${esc(r.org || '')}</small></div></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill ${r.status === 'Qatnashamiz' ? 'gr' : 'y'}">${esc(r.status || '')}</span><span class="pill n">${esc(r.period || '')}</span></div>
   <div class="ft"><span>Oxirgi natija${t.last ? ' (' + t.last.year + ')' : ''}</span><b style="font:600 20px var(--disp);color:var(--ink)">${esc(t.last?.rank_text || '—')}</b></div></a>`; }).join('') || '<p class="empty">Hali reyting qo\'shilmagan</p>'}</div>`;
 };
@@ -154,9 +154,17 @@ V.r = id => {
     deadlinelar: () => `<div class="card"><div class="ct"><h2>Deadlinelar</h2><button class="btn sm" data-new="event" data-rid="${r.id}">+ Deadline</button></div>${E.map(e => evRow(e, true)).join('') || '<p class="empty">Deadline yo\'q</p>'}</div>`,
     sertifikatlar: () => `<div class="ct"><span></span><button class="btn sm" data-new="cert" data-rid="${r.id}">+ Sertifikat</button></div><div class="grid g3">${C.map(certCard).join('') || '<p class="empty">Sertifikat yo\'q</p>'}</div>`,
   };
-  return `<div class="head"><div style="display:flex;gap:14px;align-items:center"><div class="lg" style="width:52px;height:52px;background:${esc(r.color || '#111')}">${esc(r.short || '')}</div><div><a href="#/${r.type === 'milliy' ? 'milliy' : 'xalqaro'}" class="mute sm" style="text-decoration:none">← ${r.type === 'milliy' ? 'Milliy reyting' : 'Xalqaro reytinglar'}</a><h1>${esc(r.name)}</h1></div></div>${typeTag(r)}</div>
+  return `<div class="head"><div style="display:flex;gap:14px;align-items:center">${logo(r, 52)}<div><a href="#/${r.type === 'milliy' ? 'milliy' : 'xalqaro'}" class="mute sm" style="text-decoration:none">← ${r.type === 'milliy' ? 'Milliy reyting' : 'Xalqaro reytinglar'}</a><h1>${esc(r.name)}</h1></div></div>${typeTag(r)}</div>
   <div class="tabs" role="tablist">${tabs.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-rtab="${t[0]}">${t[1]}</button>`).join('')}</div>${body[tab]()}`;
 };
+
+// Reyting logosi: rasm bo'lsa rasm, bo'lmasa (yoki yuklanmasa) rangli qisqa nom
+function logo(r, size) {
+  const st = size ? `width:${size}px;height:${size}px;` : '';
+  const txt = `<div class="lg" style="${st}background:${esc(r.color || '#111')}">${esc(r.short || '')}</div>`;
+  if (!r.logo) return txt;
+  return `<div class="lg im" style="${st}" title="${esc(r.short || '')}"><img src="${esc(r.logo)}" alt="${esc(r.short || r.name)}" loading="lazy" onerror="this.parentNode.outerHTML=this.parentNode.dataset.fb" ></div>`.replace('class="lg im"', `class="lg im" data-fb="${esc(txt)}"`);
+}
 
 function methodBlock(r, tools) {
   const M = indOf(r.id), mx = Math.max(1, ...M.map(x => x.weight || 0)), sum = M.reduce((a, x) => a + (x.weight || 0), 0);
@@ -260,7 +268,7 @@ function confirmBox(text, fn) {
 
 const F = {
   ranking: (r = {}) => openForm({ title: r.id ? 'Reytingni tahrirlash' : 'Yangi reyting', values: r,
-    fields: [{ k: 'name', l: 'Nomi', req: 1 }, { k: 'short', l: 'Qisqa nom (logo)', half: 1, ph: 'QS' }, { k: 'type', l: 'Turi', type: 'select', opts: [['xalqaro', 'Xalqaro'], ['milliy', 'Milliy']], half: 1 }, { k: 'org', l: 'Tashkilotchi' }, { k: 'period', l: 'Davriylik', half: 1 }, { k: 'status', l: 'Holat', type: 'select', opts: RSTAT, half: 1 }, { k: 'owner', l: 'Mas\'ul xodim', half: 1 }, { k: 'color', l: 'Rang', type: 'color', def: '#111111', half: 1 }, { k: 'url', l: 'Rasmiy sayt', type: 'url' }, { k: 'notes', l: 'Izoh', type: 'textarea' }],
+    fields: [{ k: 'name', l: 'Nomi', req: 1 }, { k: 'short', l: 'Qisqa nom', half: 1, ph: 'QS' }, { k: 'logo', l: 'Logo havolasi (rasm URL, ixtiyoriy)', ph: 'https://.../logo.png' }, { k: 'type', l: 'Turi', type: 'select', opts: [['xalqaro', 'Xalqaro'], ['milliy', 'Milliy']], half: 1 }, { k: 'org', l: 'Tashkilotchi' }, { k: 'period', l: 'Davriylik', half: 1 }, { k: 'status', l: 'Holat', type: 'select', opts: RSTAT, half: 1 }, { k: 'owner', l: 'Mas\'ul xodim', half: 1 }, { k: 'color', l: 'Rang', type: 'color', def: '#111111', half: 1 }, { k: 'url', l: 'Rasmiy sayt', type: 'url' }, { k: 'notes', l: 'Izoh', type: 'textarea' }],
     submit: async v => { const x = r.id ? await api('PUT', '/api/rankings/' + r.id, v) : await api('POST', '/api/rankings', v); if (!r.id) location.hash = '#/r/' + x.id; },
     del: r.id ? () => api('DELETE', '/api/rankings/' + r.id).then(() => { location.hash = '#/xalqaro'; }) : null }),
   result: (x = {}) => openForm({ title: x.id ? 'Natijani tahrirlash' : 'Yangi natija', values: x,
