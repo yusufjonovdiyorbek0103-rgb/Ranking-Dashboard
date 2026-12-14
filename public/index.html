@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reyting markazi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<aside id="side">
+  <a class="logo" href="#/"><i><svg viewBox="0 0 24 24"><path d="M6 19V11M12 19V5M18 19v-6"/></svg></i>Reyting markazi</a>
+  <div class="org"><div class="av">T</div><div><b>Reytinglar bo'limi</b><small>Ichki platforma</small></div></div>
+  <nav id="nav"></nav>
+  <button class="logout" id="logout" hidden>Chiqish</button>
+</aside>
+<main>
+  <div class="top">
+    <button class="menu" id="menu" aria-label="Menyu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Reyting, deadline yoki sertifikat qidirish" autocomplete="off"></div>
+    <div class="qres" id="qres" hidden></div>
+  </div>
+  <div id="view"><p class="mute">Yuklanmoqda…</p></div>
+</main>
+<div class="modal" id="modal" hidden><div class="mp" id="mp" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>
