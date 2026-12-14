@@ -2,8 +2,10 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OY = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-const KINDS = ['Data submission', 'Natija', 'Event', 'So\'rovnoma'];
-const STATUSES = ['Boshlanmagan', 'Jarayonda', 'Yuborildi', 'Kutilmoqda'];
+const KINDS = ['Data submission', 'Natija', 'Event', 'So\'rovnoma', 'Tadbir'];
+const STATUSES = ['Boshlanmagan', 'Jarayonda', 'Yuborildi', 'Kutilmoqda', 'Boramiz'];
+const isT = e => e.kind === 'Tadbir';
+const ecls = e => isT(e) ? (e.status === 'Boramiz' ? 'gr' : 'tv') : dcls(days(e.date), e.status);
 const RSTAT = ['Qatnashamiz', 'Tayyorlanmoqda', 'Avtomatik', 'Qatnashmaymiz'];
 const todayD = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const pd = s => { const [a, b, c] = String(s).split('-').map(Number); return new Date(a, b - 1, c); };
@@ -51,7 +53,8 @@ const resOf = id => D.results.filter(x => x.ranking_id === +id).sort((a, b) => a
 const indOf = id => D.indicators.filter(x => x.ranking_id === +id);
 const intl = () => D.rankings.filter(r => r.type === 'xalqaro');
 const natR = () => D.rankings.find(r => r.type === 'milliy');
-const upcoming = () => D.events.filter(e => days(e.date) >= 0 && e.status !== 'Yuborildi').sort((a, b) => pd(a.date) - pd(b.date));
+const upcoming = () => D.events.filter(e => !isT(e) && days(e.date) >= 0 && e.status !== 'Yuborildi').sort((a, b) => pd(a.date) - pd(b.date));
+const upTadbir = () => D.events.filter(e => isT(e) && days(e.date) >= 0).sort((a, b) => pd(a.date) - pd(b.date));
 const natYears = () => [...new Set([...D.national_groups, ...D.national_criteria].map(x => x.year))].sort((a, b) => b - a);
 const natYear = () => { const ys = natYears(); return ys.includes(UI.natY) ? UI.natY : ys[0]; };
 const isRank = t => rnum(t) != null && !/yulduz|star/i.test(String(t));
@@ -81,10 +84,10 @@ function nav() {
 const typeTag = r => r ? (r.type === 'milliy' ? '<span class="pill y">Milliy</span>' : '<span class="pill gr">Xalqaro</span>') : '';
 function evRow(e, tools) {
   const n = days(e.date), r = rk(e.ranking_id);
-  return `<div class="row"><div class="dl ${dcls(n, e.status)}">${e.status === 'Yuborildi' ? '<b>✓</b>' : n < 0 ? '<b>—</b>o\'tdi' : `<b>${n}</b>kun`}</div>
-  <div class="t"><b>${esc(e.title)}</b><small>${r ? esc(r.short || r.name) + ' · ' : ''}${fd(e.date)} · ${esc(e.kind || '')}</small></div>
+  return `<div class="row"><div class="dl ${ecls(e)}">${isT(e) && n >= 0 ? `<b>${pd(e.date).getDate()}</b>${OY[pd(e.date).getMonth()].slice(0, 3)}` : e.status === 'Yuborildi' ? '<b>✓</b>' : n < 0 ? '<b>—</b>o\'tdi' : `<b>${n}</b>kun`}</div>
+  <div class="t"><b>${esc(e.title)}</b><small>${r ? esc(r.short || r.name) + ' · ' : ''}${isT(e) ? `${n >= 0 ? n + ' kun qoldi' : 'o\'tdi'}${e.note ? ' · ' + esc(e.note.split('\n')[0]) : ''}` : `${fd(e.date)} · ${esc(e.kind || '')}`}</small></div>
   ${tools ? `<select class="st" data-evst="${e.id}" aria-label="Holat">${STATUSES.map(s => `<option ${s === e.status ? 'selected' : ''}>${s}</option>`).join('')}</select>${ic('edit', 'Tahrirlash', `data-ev="${e.id}"`)}${ic('del', 'O\'chirish', `data-evdel="${e.id}"`)}`
-    : `<span class="pill ${dcls(n, e.status) === 'n' ? 'n' : dcls(n, e.status)}">${esc(e.status)}</span>`}</div>`;
+    : `<span class="pill ${ecls(e)}">${esc(e.status)}</span>`}</div>`;
 }
 function ring(score, max, size = 140) {
   const C = 2 * Math.PI * 58, p = max ? Math.min(1, score / max) : 0;
@@ -114,6 +117,8 @@ V[''] = () => {
    <div class="card"><div class="ct"><h2>Eng yuqori natijalar</h2><span class="pill gr">Xalqaro</span></div>
    ${bestI.slice(0, 6).map((x, i) => `<a class="best" href="#/r/${x.r.id}" style="text-decoration:none"><span class="n">${i + 1}</span><span class="t"><b style="font-weight:500">${esc(x.r.name)}</b><small>${x.t.prev ? `${x.t.prev.year}: ${esc(x.t.prev.rank_text)} → ${x.t.last.year}` : x.t.last.year}${x.t.isBest ? ' · <span class="up">eng yaxshi natija</span>' : ''}</small></span><span class="v">${esc(x.t.last.rank_text)}<br><small class="${x.t.ch > 0 ? 'up' : x.t.ch < 0 ? 'dn' : 'mute'} sm">${x.t.ch > 0 ? '▲ ' + x.t.ch + ' pog\'ona' : x.t.ch < 0 ? '▼ ' + -x.t.ch + ' pog\'ona' : x.t.prev ? 'o\'zgarmadi' : 'birinchi natija'}</small></span></a>`).join('') || '<p class="empty">Natijalar kiritilmagan</p>'}</div>
   </div>
+
+  ${(() => { const T = upTadbir(); return `<div class="card" style="margin-top:16px"><div class="ct"><h2>Yaqin tadbirlar</h2><div class="acts"><span class="mute sm">${T.filter(e => e.status === 'Boramiz').length} tasiga boramiz</span><button class="btn gh sm" data-new="tadbir">+ Tadbir</button><a class="more" href="#/kalendar" data-ef2="Tadbir">Hammasi →</a></div></div><div class="grid g2" style="gap:0 24px">${T.slice(0, 8).map(e => evRow(e)).join('') || '<p class="empty">Tadbirlar kiritilmagan</p>'}</div></div>`; })()}
 
   <div class="sect"><h2>Xalqaro reytinglar</h2><span class="tag pill gr">${I.length} ta</span><hr><a class="more btn gh sm" href="#/xalqaro">Hammasi</a></div>
   <div class="grid g3">${I.map(r => { const t = trend(r.id), nx = upcoming().find(e => e.ranking_id === r.id); return `<a class="card rc" href="#/r/${r.id}"><div class="tp">${logo(r)}<div><b style="font-weight:600">${esc(r.name)}</b><small>${esc(r.status || '')}</small></div></div>
@@ -206,7 +211,7 @@ V.kalendar = () => {
   for (let i = 0; i < 42; i++) {
     const d = new Date(y, m, i - st + 1), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const ev = D.events.filter(e => e.date === key);
-    cells += `<div class="d ${d.getMonth() !== m ? 'o' : ''} ${+d === +td ? 'td' : ''}">${d.getDate()}${ev.map(e => `<em class="${dcls(days(e.date), e.status)}" data-ev="${e.id}" title="${esc(e.title)}">${esc(rk(e.ranking_id)?.short || '')} ${esc(e.title)}</em>`).join('')}</div>`;
+    cells += `<div class="d ${d.getMonth() !== m ? 'o' : ''} ${+d === +td ? 'td' : ''}">${d.getDate()}${ev.map(e => `<em class="${ecls(e)}" data-ev="${e.id}" title="${esc(e.title)}">${esc(rk(e.ranking_id)?.short || '')} ${esc(e.title)}</em>`).join('')}</div>`;
   }
   const F = UI.evF;
   const L = D.events.filter(e => F === 'Hammasi' ? true : F === 'Kelgusi' ? days(e.date) >= 0 : F === 'O\'tgan' ? days(e.date) < 0 : e.kind === F).sort((a, b) => F === 'O\'tgan' ? pd(b.date) - pd(a.date) : pd(a.date) - pd(b.date));
@@ -278,8 +283,9 @@ const F = {
   indicator: (x = {}) => openForm({ title: x.id ? 'Indikatorni tahrirlash' : 'Yangi indikator', values: x,
     fields: [{ k: 'ranking_id', l: 'Reyting', type: 'select', opts: rOpts(), req: 1 }, { k: 'name', l: 'Indikator', req: 1, half: 1 }, { k: 'weight', l: 'Vazn, % (yo\'q bo\'lsa 0)', type: 'number', req: 1, half: 1 }, { k: 'explain', l: 'Oddiy tilda nima o\'lchanadi', type: 'textarea' }, { k: 'source', l: 'Ma\'lumot manbai' }, { k: 'tip', l: 'Qanday oshirish mumkin', type: 'textarea' }, { k: 'our_score', l: 'Bizning ball (ixtiyoriy)', type: 'number', half: 1 }, { k: 'our_max', l: 'Maksimal ball', type: 'number', half: 1 }, { k: 'sort', l: 'Tartib raqami', type: 'number', def: indOf(x.ranking_id).length }],
     submit: v => x.id ? api('PUT', '/api/indicators/' + x.id, v) : api('POST', '/api/indicators', v), del: x.id ? () => api('DELETE', '/api/indicators/' + x.id) : null }),
-  event: (x = {}) => openForm({ title: x.id ? 'Deadlineni tahrirlash' : 'Yangi deadline', values: x,
-    fields: [{ k: 'title', l: 'Nomi', req: 1, ph: 'QS: data submission' }, { k: 'ranking_id', l: 'Reyting', type: 'select', opts: rOpts(), empty: 1 }, { k: 'date', l: 'Sana', type: 'date', req: 1, half: 1 }, { k: 'kind', l: 'Turi', type: 'select', opts: KINDS, half: 1 }, { k: 'status', l: 'Holat', type: 'select', opts: STATUSES }, { k: 'note', l: 'Izoh, kerakli hujjatlar', type: 'textarea' }],
+  tadbir: () => F.event({ kind: 'Tadbir', status: 'Kutilmoqda' }),
+  event: (x = {}) => openForm({ title: x.id ? (isT(x) ? 'Tadbirni tahrirlash' : 'Deadlineni tahrirlash') : (isT(x) ? 'Yangi tadbir' : 'Yangi deadline'), values: x,
+    fields: [{ k: 'title', l: 'Nomi', req: 1, ph: 'QS: data submission' }, { k: 'ranking_id', l: 'Reyting', type: 'select', opts: rOpts(), empty: 1 }, { k: 'date', l: 'Sana', type: 'date', req: 1, half: 1 }, { k: 'kind', l: 'Turi', type: 'select', opts: KINDS, half: 1 }, { k: 'status', l: 'Holat', type: 'select', opts: STATUSES }, { k: 'note', l: 'Izoh (tadbir uchun 1-qatorga shahar va joy)', type: 'textarea' }],
     submit: v => x.id ? api('PUT', '/api/events/' + x.id, v) : api('POST', '/api/events', v), del: x.id ? () => api('DELETE', '/api/events/' + x.id) : null }),
   cert: (x = {}) => openForm({ title: x.id ? 'Sertifikatni tahrirlash' : 'Sertifikat yuklash', values: x,
     fields: [{ k: 'file', type: 'file' }, { k: 'title', l: 'Sarlavha', req: 1, ph: 'QS Asia 2027: 250-o\'rin' }, { k: 'ranking_id', l: 'Reyting', type: 'select', opts: rOpts(), empty: 1, half: 1 }, { k: 'year', l: 'Yil', type: 'number', def: todayD().getFullYear(), half: 1 }],
@@ -329,6 +335,7 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button,a,em'); if (!t) return; const d = t.dataset;
   if (t.closest('#qres')) { $('#qres').hidden = true; $('#q').value = ''; if (d.tab) UI.rTab = d.tab; return; }
   if (d.gotab) UI.rTab = d.gotab;
+  if (d.ef2) UI.evF = d.ef2;
   if (d.open || d.down) { e.preventDefault(); const c = find('certificates', d.open || d.down); try { const u = await Store.fileUrl(c, !!d.down); const a = document.createElement('a'); a.href = u; if (d.down) a.download = c.filename || 'sertifikat'; else { a.target = '_blank'; a.rel = 'noopener'; } document.body.append(a); a.click(); a.remove(); } catch (err) { toast(err.message); } return; }
   if (d.new) { const rid = d.rid ? +d.rid : undefined; F[d.new](rid ? { ranking_id: rid } : {}); return; }
   if (d.rank) return F.ranking(find('rankings', d.rank));
