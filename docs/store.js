@@ -2,7 +2,7 @@
 // Aks holda hammasi shu brauzerda saqlanadi (localStorage + IndexedDB) — sinab ko'rish uchun.
 window.Store = (() => {
   const CFG = window.RP_CONFIG || {};
-  const TABLES = ['rankings', 'results', 'indicators', 'events', 'certificates', 'national_groups', 'national_criteria'];
+  const TABLES = ['rankings', 'results', 'indicators', 'events', 'certificates', 'national_groups', 'national_criteria', 'national_facts'];
   const COLS = {
     rankings: ['name', 'short', 'org', 'type', 'color', 'period', 'status', 'owner', 'url', 'notes', 'logo'],
     results: ['ranking_id', 'year', 'rank_text', 'score', 'note'],
@@ -10,9 +10,10 @@ window.Store = (() => {
     events: ['ranking_id', 'title', 'date', 'kind', 'status', 'note'],
     certificates: ['ranking_id', 'year', 'title', 'filename', 'stored', 'size', 'mime'],
     national_groups: ['year', 'name', 'score', 'max', 'place', 'total', 'sort'],
-    national_criteria: ['year', 'group_name', 'name', 'score', 'max', 'place', 'total', 'sort'],
+    national_criteria: ['year', 'group_name', 'name', 'score', 'max', 'place', 'total', 'sort', 'detail'],
+    national_facts: ['year', 'label', 'value', 'note', 'sort'],
   };
-  const ORDER = { rankings: ['id'], results: ['year'], indicators: ['sort', 'id'], events: ['date'], certificates: ['id'], national_groups: ['sort', 'id'], national_criteria: ['sort', 'id'] };
+  const ORDER = { rankings: ['id'], results: ['year'], indicators: ['sort', 'id'], events: ['date'], certificates: ['id'], national_groups: ['sort', 'id'], national_criteria: ['sort', 'id'], national_facts: ['sort', 'id'] };
   const clean = (t, v) => { const o = {}; for (const c of COLS[t]) if (v[c] !== undefined) o[c] = v[c] === '' ? null : v[c]; for (const c of ['ranking_id']) if (o[c] != null) o[c] = +o[c]; return o; };
   const sortRows = (t, rows) => rows.sort((a, b) => { for (const k of ORDER[t]) { if (a[k] < b[k]) return -1; if (a[k] > b[k]) return 1; } return 0; });
 
@@ -68,7 +69,7 @@ window.Store = (() => {
     mode: 'local',
     async session() { return { email: null, member: true }; },
     async signOut() {},
-    async all() { const o = {}; for (const t of TABLES) o[t] = sortRows(t, db.tables[t].map(x => ({ ...x }))); return o; },
+    async all() { const o = {}; for (const t of TABLES) o[t] = sortRows(t, (db.tables[t] || (db.tables[t] = [])).map(x => ({ ...x }))); return o; },
     async insert(t, v) { db.seq[t] = (db.seq[t] || 0) + 1; const x = { id: db.seq[t], ...clean(t, v) }; db.tables[t].push(x); save(); return x; },
     async update(t, id, v) { const x = db.tables[t].find(r => r.id === +id); if (!x) throw new Error('Topilmadi'); Object.assign(x, clean(t, v)); save(); return x; },
     async remove(t, id) {

@@ -157,3 +157,9 @@ select.st{height:32px;border:1px solid var(--line2);border-radius:999px;backgrou
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute)}.stack td:empty{display:none}.cal .d{min-height:52px}.cal .d em{font-size:0;height:6px;padding:0}.form .two{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .our{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:4px 10px;background:var(--bg);border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}.our span{color:var(--mute)}.our b{font-family:var(--disp)}.our .bar{grid-column:1/-1}
+/* milliy: asosiy raqamlar */
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.fact{position:relative;background:#f7f7f4;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.fact span{font-size:12.5px;color:var(--mute)}.fact b{font:600 22px var(--disp)}.fact small{font-size:12px;color:var(--dim)}
+.fact .fe{position:absolute;top:6px;right:6px;opacity:0;transition:opacity .15s}.fact:hover .fe,.fact:focus-within .fe{opacity:1}
+.kd{font-size:12.5px;color:var(--mute);margin-top:4px;max-width:46ch;white-space:pre-line}

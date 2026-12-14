@@ -55,7 +55,7 @@ const NC = [
 ];
 
 
-  const T = { rankings: [], results: [], indicators: [], events: [], certificates: [], national_groups: [], national_criteria: [] };
+  const T = { rankings: [], results: [], indicators: [], events: [], certificates: [], national_groups: [], national_criteria: [], national_facts: [] };
   const seq = {}; const add = (t, row) => { seq[t] = (seq[t] || 0) + 1; const x = { id: seq[t], ...row }; T[t].push(x); return x; };
   const ids = {};
   for (const r of R) {
