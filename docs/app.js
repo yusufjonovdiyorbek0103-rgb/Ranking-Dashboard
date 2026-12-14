@@ -85,7 +85,7 @@ const typeTag = r => r ? (r.type === 'milliy' ? '<span class="pill y">Milliy</sp
 function evRow(e, tools) {
   const n = days(e.date), r = rk(e.ranking_id);
   return `<div class="row"><div class="dl ${ecls(e)}">${isT(e) && n >= 0 ? `<b>${pd(e.date).getDate()}</b>${OY[pd(e.date).getMonth()].slice(0, 3)}` : e.status === 'Yuborildi' ? '<b>✓</b>' : n < 0 ? '<b>—</b>o\'tdi' : `<b>${n}</b>kun`}</div>
-  <div class="t"><b>${esc(e.title)}</b><small>${r ? esc(r.short || r.name) + ' · ' : ''}${isT(e) ? `${n >= 0 ? n + ' kun qoldi' : 'o\'tdi'}${e.note ? ' · ' + esc(e.note.split('\n')[0]) : ''}` : `${fd(e.date)} · ${esc(e.kind || '')}`}</small></div>
+  <div class="t"><b>${esc(e.title)}</b><small>${r ? esc(r.short || r.name) + ' · ' : ''}${isT(e) ? `${n >= 0 ? n + ' kun qoldi' : 'o\'tdi'}${e.note ? ' · ' + esc(e.note.split('\n')[0].split('. ')[0]) : ''}` : `${fd(e.date)} · ${esc(e.kind || '')}`}</small></div>
   ${tools ? `<select class="st" data-evst="${e.id}" aria-label="Holat">${STATUSES.map(s => `<option ${s === e.status ? 'selected' : ''}>${s}</option>`).join('')}</select>${ic('edit', 'Tahrirlash', `data-ev="${e.id}"`)}${ic('del', 'O\'chirish', `data-evdel="${e.id}"`)}`
     : `<span class="pill ${ecls(e)}">${esc(e.status)}</span>`}</div>`;
 }
@@ -118,7 +118,7 @@ V[''] = () => {
    ${bestI.slice(0, 6).map((x, i) => `<a class="best" href="#/r/${x.r.id}" style="text-decoration:none"><span class="n">${i + 1}</span><span class="t"><b style="font-weight:500">${esc(x.r.name)}</b><small>${x.t.prev ? `${x.t.prev.year}: ${esc(x.t.prev.rank_text)} → ${x.t.last.year}` : x.t.last.year}${x.t.isBest ? ' · <span class="up">eng yaxshi natija</span>' : ''}</small></span><span class="v">${esc(x.t.last.rank_text)}<br><small class="${x.t.ch > 0 ? 'up' : x.t.ch < 0 ? 'dn' : 'mute'} sm">${x.t.ch > 0 ? '▲ ' + x.t.ch + ' pog\'ona' : x.t.ch < 0 ? '▼ ' + -x.t.ch + ' pog\'ona' : x.t.prev ? 'o\'zgarmadi' : 'birinchi natija'}</small></span></a>`).join('') || '<p class="empty">Natijalar kiritilmagan</p>'}</div>
   </div>
 
-  ${(() => { const T = upTadbir(); return `<div class="card" style="margin-top:16px"><div class="ct"><h2>Yaqin tadbirlar</h2><div class="acts"><span class="mute sm">${T.filter(e => e.status === 'Boramiz').length} tasiga boramiz</span><button class="btn gh sm" data-new="tadbir">+ Tadbir</button><a class="more" href="#/kalendar" data-ef2="Tadbir">Hammasi →</a></div></div><div class="grid g2" style="gap:0 24px">${T.slice(0, 8).map(e => evRow(e)).join('') || '<p class="empty">Tadbirlar kiritilmagan</p>'}</div></div>`; })()}
+  ${(() => { const T = upTadbir(); return `<div class="card" style="margin-top:16px"><div class="ct"><h2>Yaqin tadbirlar</h2><div class="acts"><span class="mute sm">${T.filter(e => e.status === 'Boramiz').length} tasiga boramiz</span><button class="btn gh sm" data-new="tadbir">+ Tadbir</button><a class="more" href="#/kalendar" data-ef2="Tadbir">Hammasi →</a></div></div><div class="tlist">${T.slice(0, 8).map(e => evRow(e)).join('') || '<p class="empty">Tadbirlar kiritilmagan</p>'}</div></div>`; })()}
 
   <div class="sect"><h2>Xalqaro reytinglar</h2><span class="tag pill gr">${I.length} ta</span><hr><a class="more btn gh sm" href="#/xalqaro">Hammasi</a></div>
   <div class="grid g3">${I.map(r => { const t = trend(r.id), nx = upcoming().find(e => e.ranking_id === r.id); return `<a class="card rc" href="#/r/${r.id}"><div class="tp">${logo(r)}<div><b style="font-weight:600">${esc(r.name)}</b><small>${esc(r.status || '')}</small></div></div>
